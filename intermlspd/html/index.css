@@ -105,7 +105,7 @@ button.schalten {
     width: 180.86px;
     height: 38.44px;
     left: 125px;
-    top: 409px;
+    top: 370px;
     
     background: #4d4d4d;
     box-sizing: border-box;
@@ -182,7 +182,7 @@ input {
     position: absolute;
     width: 283px;
     font-family: 'Poppins', sans-serif;
-    height: 200px;
+    height: 105px;
 
     left: 71px;
     top: 245px;
@@ -210,3 +210,28 @@ input {
     border-radius: 20px;
     -webkit-box-shadow: #2b2929;
 }
+#container[hidden] { display: none !important; }
+button.closebutton {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: transparent;
+    border: 0;
+    color: #fff;
+    font: 28px/1 sans-serif;
+    cursor: pointer;
+}
+#feedback {
+    position: absolute;
+    bottom: 30px;
+    right: 16px;
+    left: 16px;
+    font-size: 15px;
+    text-align: center;
+}
+#container button:focus-visible, #container textarea:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+button.schalten { color: #fff; }

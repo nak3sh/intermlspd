@@ -1,36 +1,7 @@
-local PlayerData                = {}
-ESX                             = nil
 local display = false
-local firstspawn = false
-Citizen.CreateThread(function()
-	while ESX == nil do
-		TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
-		Citizen.Wait(0)
-	end
+local npc
 
-	while ESX.GetPlayerData().job == nil do
-		Citizen.Wait(10)
-	end
-
-	ESX.PlayerData = ESX.GetPlayerData()
-end)
-
-
-RegisterNUICallback("exit", function(data)
-    TriggerEvent('notify', 1, "LSPD", "Wir sehen uns!", 4000)
-    SetDisplay(false)
-end)
-
-RegisterNUICallback("main", function(data)
-    TriggerServerEvent("nakesh:send", data.text)
-    SetDisplay(false)
-end)
-
-RegisterNUICallback("error", function(data)
-    SetDisplay(false)
-end)
-
-function SetDisplay(bool)
+local function SetDisplay(bool)
     display = bool
     SetNuiFocus(bool, bool)
     SendNUIMessage({
@@ -39,30 +10,42 @@ function SetDisplay(bool)
     })
 end
 
-Citizen.CreateThread(function()
-    while display do
-        Citizen.Wait(0)
-        DisableControlAction(0, 1, display) -- LookLeftRight
-        DisableControlAction(0, 2, display) -- LookUpDown
-        DisableControlAction(0, 142, display) -- MeleeAttackAlternate
-        DisableControlAction(0, 18, display) -- Enter
-        DisableControlAction(0, 322, display) -- ESC
-        DisableControlAction(0, 106, display) -- VehicleMouseControlOverride
-    end
+RegisterNUICallback("exit", function(_, cb)
+    SetDisplay(false)
+    cb({ ok = true })
 end)
 
-function chat(str, color)
-    TriggerEvent(
-        'chat:addMessage',
-        {
-            color = color,
-            multiline = true,
-            args = {str}
-        }
-    )
-end
+RegisterNUICallback("main", function(data, cb)
+    if type(data) ~= "table" or type(data.text) ~= "string" then
+        cb({ ok = false })
+        return
+    end
+    TriggerServerEvent("nakesh:send", data.text)
+    SetDisplay(false)
+    cb({ ok = true })
+end)
 
+AddEventHandler("onResourceStop", function(resource)
+    if resource ~= GetCurrentResourceName() then return end
+    if display then SetNuiFocus(false, false) end
+    if npc and DoesEntityExist(npc) then DeleteEntity(npc) end
+end)
 
+Citizen.CreateThread(function()
+    while true do
+        if display then
+            Citizen.Wait(0)
+            DisableControlAction(0, 1, display) -- LookLeftRight
+            DisableControlAction(0, 2, display) -- LookUpDown
+            DisableControlAction(0, 142, display) -- MeleeAttackAlternate
+            DisableControlAction(0, 18, display) -- Enter
+            DisableControlAction(0, 322, display) -- ESC
+            DisableControlAction(0, 106, true) -- VehicleMouseControlOverride
+        else
+            Citizen.Wait(100)
+        end
+    end
+end)
 
 Citizen.CreateThread(function()
     while true do
@@ -75,23 +58,25 @@ Citizen.CreateThread(function()
         end
     end
  end)
-    
 
-
- Citizen.CreateThread(function()
+Citizen.CreateThread(function()
     local hash = GetHashKey(Config.Ped)
+    if not IsModelInCdimage(hash) or not IsModelAPed(hash) then return end
 
     if not HasModelLoaded(hash) then
         RequestModel(hash)
         Citizen.Wait(100)
     end
 
-    while not HasModelLoaded(hash) do
+    local deadline = GetGameTimer() + 5000
+    while not HasModelLoaded(hash) and GetGameTimer() < deadline do
         Citizen.Wait(0)
     end
 
-    if firstspawn == false then
-        local npc = CreatePed(6, hash,  Config.StandX ,Config.StandY ,Config.StandZ-1, Config.Heading, false, false) -- PED Position
+    if HasModelLoaded(hash) then
+        npc = CreatePed(6, hash,  Config.StandX ,Config.StandY ,Config.StandZ-1, Config.Heading, false, false) -- PED Position
+        SetModelAsNoLongerNeeded(hash)
+        if npc == 0 then return end
         SetEntityInvincible(npc, true)
         FreezeEntityPosition(npc, true)
         SetPedDiesWhenInjured(npc, false)
@@ -99,6 +84,6 @@ Citizen.CreateThread(function()
         SetPedCanRagdoll(npc, false)
         SetEntityAsMissionEntity(npc, true, true)
         SetEntityDynamic(npc, true)
-		SetBlockingOfNonTemporaryEvents(npc, true)
+        SetBlockingOfNonTemporaryEvents(npc, true)
     end
 end)
